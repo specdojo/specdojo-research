@@ -1,0 +1,429 @@
+---
+specdojo:
+  id: research:competitors-comparison-2026-09
+  type: project
+  rulebook: none
+  status: draft
+---
+
+# SpecDojo との比較: 考え方・登録簿・使い始めやすさ
+
+調べた日: 2026-09-06〜2026-09-30
+
+## 1. 考え方のレベル
+
+[specdojo-philosophy](https://github.com/specdojo/specdojo-cli/blob/main/docs/ja/specdojo/philosophy/specdojo-philosophy.md) が掲げる3方針との対応である。
+
+| 方針                   | Spec Kit           | Kiro                       | OpenSpec            | SpecDojo           |
+| ---------------------- | ------------------ | -------------------------- | ------------------- | ------------------ |
+| Docs as Code           | 仕様を Git で管理  | 仕様が正本、コードは生成物 | Markdown を repo へ | 同左               |
+| Kata（実践の型）       | テンプレートあり   | steering files             | 規約は薄い          | 4種別を体系化      |
+| Human & AI Readability | 構造化テンプレート | EARS 記法                  | 差分仕様            | Frontmatter + 本文 |
+
+**類似**: 「仕様を正本とし、コードを生成物として扱う」思想は Kiro と一致する。Git で管理し
+機械検証する点は3ツールとも共通で、独自性はない。
+
+**独自**: philosophy を文書種別として持ち、規約の設計理由を standard と分離している点。他は
+規約（何をするか）を持つが、判断原則（なぜそうするか）を独立した正本として扱う構造は確認
+できなかった。`2.6. 簡潔さと文章量を責務に合わせる` のように、AI が冗長な文章を書く傾向へ
+対処する原則を明文化している点も見当たらない。
+
+**劣位**: 思想の記述量が多い。philosophy だけで 177 行あり、導入時の学習コストが Spec Kit の
+`Spec → Plan → Tasks → Implement` の4語より明らかに高い。OpenSpec は「5コマンド、Markdown だけ」
+を掲げており、参入障壁の低さで劣る。
+
+## 2. kata / ryu / waza の体系
+
+| 観点             | Spec Kit     | Kiro           | OpenSpec   | SpecDojo             |
+| ---------------- | ------------ | -------------- | ---------- | -------------------- |
+| 型の種別数       | テンプレート | steering files | 規約は最小 | 8種別（うち kata 4） |
+| 参照度合いの制御 | 確認できず   | 確認できず     | 確認できず | `approach` で切替    |
+| 型自体の品質管理 | 確認できず   | 確認できず     | 確認できず | `grade`              |
+
+**類似**: 「AI へ持続的な文脈を与える」目的は Kiro の steering files と同じである。プロジェクト
+の規約、採用ライブラリ、アーキテクチャ判断を Markdown で与え、毎回の説明を不要にする点は共通
+する。
+
+**独自**: 型を rulebook / recipe / sample / template の4種別へ分け、それぞれが答える問いを
+区別している点。「何を書くか」「どう作るか」「どの形から始めるか」「完成形はどうなるか」を
+別文書とする構造は他に見当たらない。`approach` で参照度合いを切り替え、成熟度に応じて
+`fully-guided` から `retrofit` まで変える仕組みも確認できなかった。
+
+型自体を継続評価する `grade` も独自である。他ツールはテンプレートを提供するが、その品質を測る
+仕組みは持たない。
+
+**劣位**: 種別が多い。8種別のうち kata 4種別を成果物ごとに揃える負担は大きい。本リポジトリで
+301文書に達しており、走査で sample の40%が `fail` と判定された事実は、体系の維持コストが
+高いことを示す。Spec Kit や OpenSpec の「テンプレート1つ」の方が導入は容易である。
+
+## 3. 遂行体系
+
+`register → exec / timeline → schedule → exec / routine / grade` の連携である。
+
+| 機能           | Spec Kit   | Kiro         | OpenSpec       | SpecDojo          |
+| -------------- | ---------- | ------------ | -------------- | ----------------- |
+| 課題の登録簿   | 確認できず | 確認できず   | 確認できず     | `register`        |
+| 実行の状態追跡 | 確認できず | 確認できず   | 提案/実行/保管 | 遷移イベント      |
+| スケジュール   | 確認できず | タスク依存順 | 確認できず     | `schedule`（CPM） |
+| 定期実行       | 確認できず | agent hooks  | 確認できず     | `routine`         |
+| worktree 隔離  | 確認できず | 並列実行あり | 確認できず     | `exec --worktree` |
+| 品質の継続評価 | 確認できず | 確認できず   | 確認できず     | `grade`           |
+
+**類似**: OpenSpec の `propose` / `apply` / `archive` は状態遷移を持ち、提案・実行中・アーカイブ
+済みの監査証跡を保つ。SpecDojo の登録簿の `open` → `close` に相当する。Kiro の agent hooks は
+ファイル変更で agent タスクを起動する点で `routine` と目的が重なる。
+
+**独自**: 実行を登録簿の状態遷移として記帳し、`start` の actor に実行した agent 名を残す構造。
+本セッションで実際に、私が経路を外れて実装した際に記録が欠落し、やり直した経緯がある。この
+検知が働くのは記帳が仕組みとして組み込まれているためである。
+
+worktree の統合失敗から統合段だけを再試行する経路（PJR-Y0AH）、agent の設定変更を止めて申し
+送りを自動記録する保護機構（PJR-VH6R）も確認できなかった。
+
+CPM によるスケジュール生成は、SDD ツールというよりプロジェクト管理ツールの領域である。この
+組み合わせ自体が特徴といえる。
+
+**劣位**: 機能が多く、全体像の把握に時間がかかる。本セッションだけで統合の欠陥を3件（PJR-REDS、
+PJR-E6QJ、PJR-G1QZ）発見しており、機能量に対して成熟度が追いついていない。Spec Kit は38統合、
+OpenSpec は25以上の AI アシスタントへ対応するが、SpecDojo は `pm-members.yaml` で定義した
+agent に限られる。
+
+## 4. local LLM の活用
+
+| 観点                   | Spec Kit   | Kiro           | OpenSpec   | SpecDojo             |
+| ---------------------- | ---------- | -------------- | ---------- | -------------------- |
+| agent 中立             | 38統合     | Bedrock 前提   | 25以上     | provider 設定で追加  |
+| local LLM              | 確認できず | 確認できず     | 確認できず | opencode 経由で利用  |
+| 役割別のモデル使い分け | 確認できず | Sonnet と Nova | 確認できず | executor/reporter 別 |
+| 同時実行の制御         | 確認できず | 確認できず     | 確認できず | `max_concurrency`    |
+
+**類似**: Kiro はタスク種別でモデルを切り替える。仕様生成に Claude Sonnet、コード生成に Amazon
+Nova を使う。SpecDojo の executor と reporter の使い分けと発想が近い。
+
+**独自**: local LLM を実運用の段として組み込んでいる点。本セッションの走査では、1段目と2段目を
+gemma（Ollama）、3段目を codex で実行し、codex 呼び出しを rulebook で72%削減した。ローカル
+モデルの制約（メモリ競合、モデルロード待ち）を `max_concurrency: 1` として設定へ落としている
+点も、実運用での知見が反映されている。
+
+Kiro は Bedrock 前提でベンダーロックインの指摘がある。Spec Kit と OpenSpec は agent 中立だが、
+local LLM を前提とした段構成やリソース制御は確認できなかった。
+
+**劣位**: 対応 agent 数で劣る。Spec Kit と OpenSpec は導入時に agent を選べば同じテンプレートが
+動くが、SpecDojo は `pm-members.yaml` と `exec-defaults.yaml` の両方を設定する必要がある。
+
+## 5. 成果物 kata の網羅範囲
+
+競合3ツールが提供する文書は次のとおりである。
+
+| ツール   | 提供する文書                                             |  数 |
+| -------- | -------------------------------------------------------- | --: |
+| Kiro     | `requirements.md`（EARS 記法）、`design.md`、`tasks.md`  |   3 |
+| OpenSpec | `proposal.md`、`specs/`、`design.md`（任意）、`tasks.md` |   4 |
+| Spec Kit | 仕様、計画、タスクのテンプレート                         |   3 |
+
+いずれも「機能単位の変更」を1セットの文書で扱う設計である。要件、設計、タスクの3点セットが
+基本形で、ツール間の差は記法（EARS）や粒度（差分仕様）にある。
+
+SpecDojo の rulebook は 106 件あり、成果物の種類ごとに分かれている。
+
+| 領域             | 例                                                                |
+| ---------------- | ----------------------------------------------------------------- |
+| 業務・要件       | `bac`（受入基準）、`br`（業務ルール）、`bes`/`bps`（業務モデル）  |
+| 仕様             | `ifx-api`/`ifx-cmd`/`ifx-file`/`ifx-msg`（インタフェース）、`sac` |
+| 設計             | `sysd`（システム設計）、`cxd`/`cnd`/`cpd`/`cdfd`（C4 各層）       |
+| データ           | `bdd`/`ccd`/`cld`/`cstd`/`cdsd`（データモデル各種）               |
+| 実装・テスト     | `imp-*`（実装方針5種）、`utc`/`itc`/`stc`/`atc`（テスト各層）     |
+| トレーサビリティ | `trc-requirements-to-specs`、`trc-requirements-to-tests`          |
+| プロジェクト管理 | `prj-*`（憲章、スコープ、前提制約）、`pm-*`（体制、計画、RACI）   |
+
+**独自**: この網羅範囲を持つ競合は確認できなかった。競合は「機能単位の変更」を扱うのに対し、
+SpecDojo は「プロジェクト全体の成果物体系」を型化している。C4 モデルの各層、データモデルの
+5種類、テストの4層、トレーサビリティ行列をそれぞれ独立した kata として持つ構成は見当たらない。
+
+さらに各 rulebook に recipe / sample / template が対応し、1つの成果物種別あたり最大4文書の
+kata が用意される。「どう書くか」「完成形はどうか」「どの形から始めるか」を分けて提供する
+構造も他にない。
+
+**劣位**: 網羅範囲の広さが維持負担に直結する。237 件の kata を評価した結果、要修正は 137 件
+（58%）であった。競合の3〜4文書に対し、SpecDojo は桁が違う量を保守する必要がある。
+
+また利用者から見ると、106 種類の成果物のうちどれを使うかの判断が要る。競合は「まず
+requirements.md を書く」で始められるが、SpecDojo は成果物カタログの設計から入る。
+
+## 6. 開始の容易さ
+
+「いつでもどこからでも始められる」という利点について検討する。
+
+**そのとおりである根拠**:
+
+- `approach` に `retrofit` があり、既存の成果物を後から型へ寄せられる。OpenSpec も brownfield
+  対応を掲げるが、こちらは「変更を差分仕様として記録する」方式で、既存文書そのものを型へ
+  合わせる仕組みではない。
+- 成果物カタログで必要な成果物だけを宣言できる。106 種類すべてを作る必要はない。
+- philosophy の `2.7. 小さく始めて、必要に応じて拡張する` が方針として明記されている。
+
+**留保が要る点**:
+
+- 「どこからでも」は成果物カタログを設計してからである。`dct-*.yaml` で何を作るかを宣言する
+  工程が先にあり、ここが競合の「まず requirements.md を書く」より重い。
+- 106 種類から選ぶ判断が利用者に委ねられる。選定を助ける仕組み（推奨セット、規模別の
+  プリセット）は確認していない。
+- 本セッションで確認した限り、最小構成で始める手順を示した文書は見当たらない。
+  [waza-guide](https://github.com/specdojo/specdojo-cli/blob/main/docs/ja/specdojo/guides/waza-guide.md) が全体像を扱うが、これは「小さく始める」ための導線とは異なる。
+
+したがって「いつでもどこからでも始められる」は設計思想としては正しいが、**それを支える導線が
+現状では弱い**。retrofit や最小構成の手順を示せれば、競合に対する優位として主張できる。
+
+### 6.1. register 単体での利用可能性
+
+「軽く始められる」という主張の裏付けとして、register が他の機能へ依存するかを確認した。
+
+`src/register.ts` は `getProjectRegisterPath` だけを参照する。`src/exec-register.ts` に catalog
+への参照はない。catalog や kata を用意しなくても `register add` / `close` と
+`exec run --register` は成立する。
+
+当初は `schedule_path` と `execution_path` が型定義上の必須で、register だけを使う場合も設定を
+書く必要があった。一方 `src/build-command.ts` の `isStepApplicable` は、各 path が設定されている
+ときだけ対応する build 段を実行する。path は既に opt-in スイッチとして働いており、型の必須指定
+だけが実挙動とずれていた。この不整合を解消し、両 path を省略可能にした（既定値は `schedule` /
+`execution`）。
+
+| 設定                    | 型定義 | register に必要か            |
+| ----------------------- | ------ | ---------------------------- |
+| `project_register_path` | 任意   | 必要                         |
+| `schedule_path`         | 任意   | 不要。省略できる             |
+| `execution_path`        | 任意   | `exec run --register` で必要 |
+| `members_path`          | 任意   | agent 実行時のみ必要         |
+| `catalog_path`          | 任意   | 不要                         |
+
+これにより最小構成は次まで縮む。
+
+```json
+{
+  "version": 1,
+  "current_project": "prj-min",
+  "projects": {
+    "prj-min": {
+      "base_path": "docs/ja/projects/prj-min",
+      "project_register_path": "controls/project-register"
+    }
+  }
+}
+```
+
+この構成を一時ディレクトリで実測し、`register add` / `start` / `close` / `build` が動作すること、
+登録簿本体と owner / priority / status の3ビュー、および PM 系ログが生成されることを確認した。
+
+### 6.2. backlog としての register
+
+register を backlog とみなすと、アジャイル開発の基盤として扱える。必要な要素との対応は次の
+とおりである。
+
+| backlog に要る要素 | register の対応                                        |
+| ------------------ | ------------------------------------------------------ |
+| 項目の追加         | `register add`（todo / issue / question など7種別）    |
+| 優先順位           | `priority`（high / medium / low）                      |
+| 期限               | `due`                                                  |
+| 担当               | `owner`。人と agent を同じ欄で扱う                     |
+| 状態の可視化       | `register build` が status / owner / priority 別ビュー |
+| 実行への接続       | `exec run --register`                                  |
+
+競合3ツールに登録簿に相当する機能は確認できなかった。OpenSpec の `propose` / `apply` /
+`archive` は個々の変更提案の状態遷移であり、複数項目を優先順位付きで並べて残す台帳ではない。
+
+**register 単体の位置づけ**は、SDD ツールというより「agent への指示と結果が履歴として残る
+backlog」である。この用途なら kata を1つも用意せずに始められる。網羅範囲の広さが導入障壁に
+なるという 「成果物 kata の網羅範囲」 の劣位を、register から入る導線で回避できる。
+
+#### 6.2.1. git だけで完結すること
+
+当初この note は「課題管理は GitHub Issues が担う成熟領域であり、差別化は限定的」と記述して
+いた。これは比較の軸を誤っていた。Issues と register は同じ土俵にない。
+
+| 観点                 | GitHub Issues              | register               |
+| -------------------- | -------------------------- | ---------------------- |
+| 実体                 | サーバ上の DB              | リポジトリ内のファイル |
+| 取得                 | API 経由                   | `git clone` で丸ごと   |
+| agent からの読み取り | 認証・トークン・レート制限 | ファイルを読むだけ     |
+| コードとの関係       | 別管理。参照は番号のみ     | 同一コミットに同居     |
+| 可搬性               | エクスポートが必要         | ディレクトリを移すだけ |
+| 可用性               | サービスへ依存             | リポジトリがあれば動く |
+
+重いのは次の2点である。
+
+**agent が読める形式であること**。Issues を agent に読ませるには MCP なり API なりの経路が要り、
+認証とレート制限が付く。register は登録簿の Markdown を読むだけで、ツール統合を必要としない。
+
+**同一コミットに同居すること**。Issues 運用では、コードは Git、課題はサーバに分かれる。実装の
+経緯を追うにはコミットから番号を拾ってサーバへ問い合わせる必要があり、Issue が後から編集されて
+いても履歴には残らない。register では `git log` だけで、その時点の判断・実装・記帳を再構成
+できる。ブランチを切れば課題の状態も分岐し、マージすれば統合される。worktree で並行実行しても
+各 worktree が自分の登録簿を持つ。
+
+この性質は Docs as Code の philosophy から直接導かれる。思想と実装が一致している。
+
+劣位は、ブラウザから起票できない、通知が飛ばない、開発者以外が参加しにくい点である。ただし
+agent 主体の運用では重要度が下がる。
+
+### 6.3. 未解決: テンプレートの解決元
+
+上記の実測で、別リポジトリから使う際の障害を1件検出した。
+
+`specdojoRootDir()` は利用者リポジトリのルートを返し、register は
+`docs/ja/specdojo/templates/pjr-*-template.md` と `pm-*-template.md` をそこから読む。npm で
+インストールした利用者のリポジトリにこれらは存在せず、`Template not found` で失敗する。
+
+同梱パッケージ側へフォールバックする経路が要る。npm 公開（`4.`）の前提条件である。
+
+あわせて、同梱対象の template 26 件に `specdojo:finding` コメントが残っていることを確認した。
+実測では finding コメントが生成された登録簿の要約欄へ流入した。公開前に除去するか、生成時に
+除去する必要がある。
+
+### 6.4. beads との比較
+
+beads は register の直接競合である。SDD ツール3種とは異なり、比較対象が register そのものに
+なるため独立して扱う。
+
+| 観点           | beads                          | register                        |
+| -------------- | ------------------------------ | ------------------------------- |
+| 正本           | Dolt データベース              | Markdown                        |
+| git が持つもの | エクスポート（`issues.jsonl`） | 正本そのもの                    |
+| 人間可読性     | `bd show` を要する             | ファイルをそのまま読める        |
+| 依存関係       | **グラフ。4種の依存**          | **なし**                        |
+| 着手可能判定   | **`bd ready`**                 | **なし**（schedule 側にはある） |
+| 同時実行       | 埋め込みは単一書き込み         | worktree で分離                 |
+| agent 統合     | `bd setup claude` 等           | ファイル読み取りのみ            |
+| 導入           | バイナリ1つ                    | Node + 設定                     |
+| 採用           | 26,957 star                    | 実質未公開                      |
+
+**類似**: git を同期の土台にして課題を持ち回る発想は同じである。サーバを立てずに分散させる点、
+agent が課題を claim して状態を進める点、監査証跡を残す点も一致する。beads の
+`bd update --claim` は `register start`、`bd close` は `register close` に対応する。
+
+agent の記憶を課題として外部化する目的も共通する。beads の「50 First Dates」は、SpecDojo が
+登録簿と plan / result で解いている問題と同じである。
+
+**register が優る点**: 正本が Markdown である。beads は git に置くのがエクスポートであり、正本は
+データベースにある。`git log` で差分を読んでも意味が追いにくく、閲覧に `bd show` が要る。
+register は登録簿も個票もそのまま読め、VitePress でも GitHub でも描画される。ツールが無い環境、
+将来 SpecDojo を使わなくなった後でも読める。
+
+加えて register は課題と成果物が同じ体系にある。beads は課題追跡に特化し、仕様や設計の kata を
+持たない。SpecDojo は登録簿から `exec run --register` を経て成果物へ接続する。
+
+**依存関係と着手可能判定の扱い**: beads は依存グラフの4種別と `bd ready` を tracker 内に持つ。
+register にはどちらもない。当初これを欠落と判断したが、誤りであった。
+
+SpecDojo は順序判定を別の層へ分離している。track 間の順序は timeline の `depends_on` /
+`parallel_group` / `order`、タスク単位の順序と ready 判定は schedule の CPM が担う。
+`src/schedule.ts` が読むのは catalog / timeline / roles であり、register は参照しない。
+
+beads が tracker 内で依存判定を行うのは planning 層を持たないためである。SpecDojo で同じことを
+すれば timeline と schedule に対する二重実装になる。したがってこれは優劣ではなく、planning 層を
+持つか持たないかの帰結である。
+
+register 項目は todo / question / risk などのアドホックな項目で、並び順は human の判断領域に
+ある。`register add` に工数・期間の項目もなく、CPM の入力を満たさない。この経緯は
+[PJR-SRQZ](https://github.com/specdojo/specdojo-specdojo/blob/project/prj-0001/develop/docs/ja/projects/prj-0001/controls/project-register/pjr-srqz-register-dependencies.md) に記録した。
+
+**採用規模**: beads は公開から約11か月で 26,957 star を集めた。register は実質未公開である。
+「git ベースの agent 向け課題追跡」という枠を beads が先に取っている。
+
+**判定**: 登録簿を単体機能として比べると、完成度と採用で beads が先行している。register の意味は
+「Markdown が正本であること」と「kata と実行に接続していること」の2点にある。前者は思想の
+一貫性であり、後者は SpecDojo 全体の設計に由来する。beads は課題追跡として完成度が高いが、
+仕様体系と順序計画は持たない。
+
+したがって register を単独の製品として売り込む方針は取らない。SpecDojo の一部として、成果物
+体系と実行記帳に接続された登録簿という位置づけを維持する。依存関係と ready 判定の欠落は、
+beads との差というより登録簿自体の弱点として [PJR-SRQZ](https://github.com/specdojo/specdojo-specdojo/blob/project/prj-0001/develop/docs/ja/projects/prj-0001/controls/project-register/pjr-srqz-register-dependencies.md) へ起票した。
+
+## 7. 総合
+
+| 区分         | 内容                                                                                                                               |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| 独自性が高い | 実行の記帳、品質の継続評価、local LLM の段構成、保護機構、**kata の網羅範囲**                                                      |
+| 類似         | 仕様を正本とする思想、型による文脈供給、状態遷移による追跡                                                                         |
+| 劣位         | 学習コスト、体系の維持負担、対応 agent 数、機能量に対する成熟度、**開始の導線**、**実行基盤の規模と成熟度（Gas Town / Gas City）** |
+
+SDD の入口機能では既存ツールに対抗しにくい。差別化の軸は次の3つと考えられる。
+
+1. **成果物 kata の網羅範囲**。競合は機能単位の3〜4文書を扱うが、SpecDojo はプロジェクト全体の
+   成果物体系を型化する。C4 各層、データモデル5種、テスト4層、トレーサビリティを含む。
+2. **実行の記帳**。誰が何をいつ行ったかを登録簿の状態遷移として残す。監査可能性を要する組織に
+   向く。
+3. **品質の継続評価**。文書の劣化を検知する。長期運用する文書体系に向く。
+
+一方、小規模で素早く始めたい用途では OpenSpec や Spec Kit が適する。SpecDojo は「小さく始める」
+ことを philosophy で掲げているが、それを支える導線が弱い。ここを整えれば、網羅範囲の広さと
+開始の容易さを両立できる。
+
+この位置づけが妥当かは実際の利用者の反応を見ないと判断できない。
+
+2026-09-24 の追加調査（`Gas Town / Gas City`）を踏まえると、差別化の軸 2「実行の記帳」は慎重に扱う必要がある。実行基盤としては Gas City が同じ問題を解いており、規模で先行している。記帳が意味を持つのは、それが成果物体系と登録簿へ接続されている場合に限る。実行基盤そのものの機能比較へ持ち込まない。
+
+## 8. Claude Code / Codex の plan 機能との比較
+
+2026-09-30、v0.3.0 の公開を前に、利用者から「register と orchestrator は、beads・Spec Kit・Gas City・Kiro・Claude や Codex の plan と比べて優位性があるか」という問いがあった。これまでの比較に含めていなかった Claude Code と Codex の plan 機能を、公開情報（下記の URL）をもとに追加する。
+
+| 観点         | Claude Code の plan mode                                     | Codex の plan mode / ExecPlan（`PLANS.md`） | register + orchestrator                                                                  |
+| ------------ | ------------------------------------------------------------ | ------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| 扱う単位     | 1 つのタスクの手順                                           | 1 つの長い作業の生きた計画書                | プロジェクトの記録全体（作業・判断・問い・リスク・観測・変更要求）                       |
+| 置き場所     | `~/.claude/plans/`（利用者の全体共通の場所で、Git 管理の外） | リポジトリ内                                | リポジトリ内の Markdown が正本                                                           |
+| 寿命         | セッションをまたいで残るが、タスクが終われば役目を終える     | 作業が終わるまで                            | 長期。判断の経緯まで残る                                                                 |
+| 判断の記録   | 計画の中だけ                                                 | 計画の中の Decision Log                     | decision / question を独立した記録として持ち、決定ログ・課題ログ・リスク登録簿を生成する |
+| 会話との関係 | 会話の中で作る                                               | 会話の中で作る                              | 会話の内容が個票になる。変更前に提示し、承認を得る規律がある                             |
+| 導入         | 設定不要                                                     | ファイル 1 つの規約                         | Node と設定                                                                              |
+
+**類似**: Codex の ExecPlan は、計画書をリポジトリに置き、Progress、Surprises & Discoveries、Decision Log、Outcomes & Retrospectives を作業の間ずっと更新する規約である。チャットの履歴ではなく計画書を正とする点、判断を書き残す点で、register の個票に最も近い。
+
+**独自**: register は、作業以外の記録（判断・保留・リスク・観測・変更要求）を種別ごとの型で残し、決定ログなどの統制文書を生成する。ExecPlan の Decision Log は 1 つの計画書の中の節であり、プロジェクトをまたいで判断を並べ、検索する台帳ではない。Claude Code の plan は Git 管理の外にあり、チームで追えない。register は `exec run --register` で、agent の実行・検証・統合を個票の状態遷移とイベントとして記録し、`git log` だけで誰が何をいつしたかを再構成できる。
+
+**位置づけ**: plan 機能は「このタスクをどう進めるか」を扱い、register は「プロジェクトで何をなぜ決めたか」を長く残す。競合ではなく補完の関係にある。exec の plan（`xep-*` テンプレートから生成する実行計画）は、タスクごとの計画として plan 機能と同じ役割を担う。
+
+**劣位**: 導入は plan 機能のほうが圧倒的に軽い。2026-09-27〜29 の 3 日間だけで、再開・統合・並行実行まわりの実行結果を失いかねない不具合を 10 件以上直しており（PJR-R0XA、PJR-CTV4、PJR-FFPK、PJR-GRB5 など）、成熟度は plan 機能に及ばない。オーケストレーターの振る舞いは定義の質に依存し、定義の誤り 1 つ（`note` の終端、PJR-XW9M）で orchestrator が誤った推奨をした。
+
+参照した公開情報:
+
+- <https://thepromptshelf.dev/blog/claude-code-plan-mode-complete-guide-2026/>
+- <https://continuumcode.ai/guides/claude-code-plan-mode/>
+- <https://developers.openai.com/cookbook/articles/codex_exec_plans>
+- <https://codex.danielvaughan.com/2026/04/19/the-execplan-pattern-structuring-long-codex-sessions-with-plans-md/>
+
+## 9. チームでの利用
+
+3.8. の検討で、orchestrator は当初「1 人か小さなチーム向け」と評価したが、利用者から「register は Git で登録簿を共有できるので、チームでも活用できるのではないか」という指摘があった。実装を確かめた結果、同じリポジトリで作業する開発チームであれば十分に使えると評価を改める。
+
+チームで使える根拠は次のとおり。
+
+| 仕組み                                 | チームで使うときの効果                                                                                |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| 1 項目 1 ファイルの個票（正本）        | 別々の項目を同時に起票・更新しても、ファイルが分かれているため競合しない                              |
+| 乱数で振る ID                          | 別々のブランチで起票しても ID がぶつかりにくく、ぶつかっても `register renumber` で直せる             |
+| 追記型のイベント                       | 変更の履歴と実行者（`--by`）が残る。統合時にイベントが競合しても、両側の和集合で解決する（PJR-36CN）  |
+| 一覧やビューは生成物（ignore 済み）    | 一覧のファイルで競合しない。各自が `register build` で作り直す（PJR-HG98）                            |
+| ブランチと PR                          | 判断の記録（decision）もコードと同じ PR でレビューできる。重い決定は PR で承認する規則がある          |
+| docs サイト                            | 登録簿の一覧・ビュー・個票を GitHub Pages で閲覧でき、開発者以外もブラウザで読める                    |
+| 担当とロール（`owner`、PO / PM / DEV） | 人と agent の担当を同じ欄で扱える                                                                     |
+| 記帳の `--commit`                      | `register lifecycle` の枠を取って commit するため、agent の実行と並行して安全に記帳できる（PJR-9XG4） |
+
+PJR-HG98 の統合テストで、2 つの worktree で並行に起票・実行しても統合で競合しないことを確かめている。
+
+チームで使うときに足りない点は次のとおり。
+
+| 点                       | 内容                                                                                                         |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| 同じ項目の同時編集       | 同じ個票を 2 人が別々のブランチで書き換えると、Markdown の競合になり、手で解決する必要がある                 |
+| リアルタイム性           | 他の人の起票や close は、push と pull をするまで見えない。通知もない                                         |
+| 権限                     | 誰でも close できる。`--by` は自己申告であり、「決定者は PO」といった権限を仕組みとしては強制していない      |
+| 開発者以外の起票         | 閲覧は docs サイトでできるが、起票には Git と CLI（または orchestrator）が要る                               |
+| オーケストレーターの運用 | 各メンバーが自分の agent で orchestrator を動かすため、承認の規律や使う agent をチーム内でそろえる運用が要る |
+
+**判定**: 同じリポジトリで作業する開発チームにとって、課題と判断がコードと同じ commit に残り、agent がそのまま読めるという利点（3.6.2.1.）は、チームでも変わらない。開発者以外が主に起票するチームや、リアルタイムの通知を必要とする運用には向かず、GitHub Issues などとの併用になる。この連携は [PJR-5W8C](https://github.com/specdojo/specdojo-specdojo/blob/project/prj-0001/develop/docs/ja/projects/prj-0001/controls/project-register/pjr-5w8c-register-github-integration.md) で扱う候補である。
+
+## 10. 価値の裏付けについて
+
+3.8. と 3.9. の評価は、公開情報と、本リポジトリでの利用者 1 人と orchestrator の経験にもとづく。他の利用者が同じ使いやすさを感じるかは確認していない。次の方法で確かめる余地がある。
+
+- 2〜3 週間かかる作業を題材に、Claude Code の plan や ExecPlan だけで進める場合と、register と orchestrator で進める場合を比べる。1 週間空けたあと再開するまでの時間、過去の判断を探して見つけられるか、誤った変更を途中で止められたかを測る。
+- v0.3.0 の公開後に 3〜5 人に試用してもらい、最初の起票までの時間と、1 週間後も使い続けているかを聞く。
