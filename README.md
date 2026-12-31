@@ -44,3 +44,7 @@ SpecDojo の開発者が、AI の支援を受けて書いています。自分�
 このリポジトリは SpecDojo で管理しています。登録簿は [specdojo-specdojo](https://github.com/specdojo/specdojo-specdojo) の `project/prj-0005/develop` ブランチにあります。調査を受けた決定と実装の項目は、対象の project の登録簿に置きます。
 
 文書のうち 2026-12-30 より前に調べたものは、SpecDojo 本体の登録簿（PJR-36QG・PJR-6FV5）から移しました。本文の「本 note」は、移す前の PJR-36QG の全体を指します。
+
+## 4. ライセンス
+
+[MIT License](LICENSE) です。
